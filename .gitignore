@@ -1,0 +1,7 @@
+#Environment Variable 
+config.env
+.env
+
+#Dependencies
+node_modules/
+
