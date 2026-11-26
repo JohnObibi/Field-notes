@@ -32,7 +32,7 @@ const sendError = (res, error) => {
   });
 };
 
-// GET /api/posts?page=1&limit=10&author=<userId>
+// GET /api/v1/posts?page=1&limit=10&author=<userId>
 // Public users can only see published posts.
 const getAllPosts = async (req, res) => {
   try {
@@ -69,7 +69,7 @@ const getAllPosts = async (req, res) => {
   }
 };
 
-// GET /api/posts/:id
+// GET /api/v1/posts/:id
 // An unpublished post is visible only to its author or an admin.
 const getPostById = async (req, res) => {
   try {
@@ -89,7 +89,7 @@ const getPostById = async (req, res) => {
   }
 };
 
-// POST /api/posts — authentication required.
+// POST /api/v1/posts — authentication required.
 // The author is taken from the verified JWT user, never from the request body.
 const createPost = async (req, res) => {
   try {
@@ -107,7 +107,7 @@ const createPost = async (req, res) => {
   }
 };
 
-// PATCH /api/posts/:id — only the author or an admin can update.
+// PATCH /api/v1/posts/:id — only the author or an admin can update.
 const updatePost = async (req, res) => {
   try {
     const post = await Post.findById(req.params.id);
@@ -116,7 +116,7 @@ const updatePost = async (req, res) => {
       return res.status(404).json({ success: false, message: "Post not found" });
     }
 
-    if (!isOwner(post, req.user) && !isAdmin(req.user)) {
+    if (!isOwner(post, req.user)) {
       return res.status(403).json({
         success: false,
         message: "You are not allowed to update this post",
@@ -146,7 +146,7 @@ const deletePost = async (req, res) => {
       return res.status(404).json({ success: false, message: "Post not found" });
     }
 
-    if (!isOwner(post, req.user) && !isAdmin(req.user)) {
+    if (!isOwner(post, req.user)) {
       return res.status(403).json({
         success: false,
         message: "You are not allowed to delete this post",

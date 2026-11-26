@@ -60,7 +60,7 @@ const register = async (req, res) => {
   }
 };
 
-// POST /api/auth/login
+// POST /api/v1/auth/signIn
 const login = async (req, res) => {
   try {
     const { email, password } = req.body || {};
@@ -94,7 +94,7 @@ const login = async (req, res) => {
   }
 };
 
-// GET /api/auth/me (requires a valid bearer token)
+// GET /api/v1/auth/me (requires a valid bearer token)
 const getMe = async (req, res) => {
   return res.status(200).json({ success: true, user: req.user.toJSON() });
 };

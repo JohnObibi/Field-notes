@@ -4,8 +4,8 @@ const protect = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-router.post("/register", register);
-router.post("/login", login);
-router.get("/me", protect, getMe);
+router.post("/register", register); //signUp
+router.post("/login", login); //signIn
+router.get("/me", protect, getMe); 
 
 module.exports = router;

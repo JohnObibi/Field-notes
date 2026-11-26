@@ -23,15 +23,6 @@ const userSchema = new mongoose.Schema(
       minlength: [8, "Password must be at least 8 characters long"],
       select: false,
     },
-    // Retained from the original user/task project; optional for blog accounts.
-    age: { type: Number, min: 1 },
-    height: { type: Number, min: 1 },
-    hobby: { type: String, trim: true },
-    role: {
-      type: String,
-      enum: ["user", "admin"],
-      default: "user",
-    },
   },
   { timestamps: true }
 );
@@ -46,7 +37,7 @@ userSchema.methods.comparePassword = function (candidatePassword) {
   return bcrypt.compare(candidatePassword, this.password);
 };
 
-// Keep password hashes out of JSON responses, even if explicitly selected.
+// Keeping password hashes out of JSON responses, even if explicitly selected.
 userSchema.set("toJSON", {
   transform: (_doc, returnedObject) => {
     delete returnedObject.password;

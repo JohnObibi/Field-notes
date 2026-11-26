@@ -1,6 +1,6 @@
 const userModel = require("../models/usermodel");
 
-// GET: Get all users
+// GET: Get all users api/v1/users  (Only accessible to admin)
 const getAllUsers = async (req, res) => {
   try {
     const users = await userModel.find();
@@ -17,7 +17,8 @@ const getAllUsers = async (req, res) => {
   }
 };
 
-// GET: Get one user by MongoDB _id
+// api/v1/user:id 
+// GET: Get one user by MongoDB _id 
 const getUserById = async (req, res) => {
   try {
     const user = await userModel.findById(req.params.id);

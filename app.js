@@ -17,13 +17,11 @@ const app = express();
 app.use(express.json());
 
 // routes
-app.use("/api/auth", authRoutes);
+app.use("/api/v1/auth", authRoutes);
 app.use("/api", commentRoutes);
 app.use("/api/v1/users", userRoutes);
-// Main blog API used by the Fieldnotes frontend.
-app.use("/api/posts", postRoutes);
 
-// Keep the earlier versioned URL working for existing Postman collections.
+
 app.use("/api/v1/posts", postRoutes);
 
 app.get("/", (req, res) => {
