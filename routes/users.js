@@ -1,4 +1,5 @@
 const express = require("express");
+const protect = require("../middleware/authMiddleware");
 
 const {
   getAllUsers,
@@ -10,7 +11,7 @@ const {
 
 const router = express.Router();
 
-router.route("/").get(getAllUsers).post(createUser);
+router.route("/").get(protect, getAllUsers).post(createUser);
 router.route("/:id").get(getUserById).patch(updateUser).delete(deleteUser);
 
 module.exports = router;

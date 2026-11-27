@@ -6,6 +6,6 @@ const router = express.Router();
 
 router.post("/register", register); //signUp
 router.post("/login", login); //signIn
-router.get("/me", protect, getMe); 
+router.get("/me", protect, getMe);//user profile
 
 module.exports = router;
