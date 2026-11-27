@@ -1,6 +1,7 @@
 const express = require("express");
 const dotenv = require("dotenv");
 const path = require("path");
+const cors = require("cors")
 
 const connectDB = require("./config/db");
 
@@ -15,6 +16,7 @@ const app = express();
 
 // middleware
 app.use(express.json());
+app.use(cors())
 
 // routes
 app.use("/api/v1/auth", authRoutes);
