@@ -29,8 +29,14 @@ const postSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
-    // Used in Stage 9 (image uploads): will hold a file path or URL
+    // Public HTTPS URL returned by Cloudinary. Kept as a string for compatibility.
     image: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    // Cloudinary identifier, used to replace or delete the stored image.
+    imagePublicId: {
       type: String,
       default: "",
       trim: true,

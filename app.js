@@ -1,30 +1,52 @@
 const express = require("express");
 const dotenv = require("dotenv");
 const path = require("path");
-const cors = require("cors")
+const cors = require("cors");
 
 const connectDB = require("./config/db");
+
+dotenv.config({ path: path.join(__dirname, "config.env") });
 
 const userRoutes = require("./routes/users");
 const postRoutes = require("./routes/posts");
 const authRoutes = require("./routes/auth");
 const commentRoutes = require("./routes/comments");
 
-dotenv.config({ path: path.join(__dirname, "config.env") });
 
 const app = express();
 
 // middleware
 app.use(express.json());
-app.use(cors())
+app.use(cors());
 
 // routes
 app.use("/api/v1/auth", authRoutes);
 app.use("/api", commentRoutes);
 app.use("/api/v1/users", userRoutes);
-
-
 app.use("/api/v1/posts", postRoutes);
+
+app.use((error, req, res, next) => {
+  if (error instanceof require("multer").MulterError) {
+    const message =
+      error.code === "LIMIT_FILE_SIZE"
+        ? "Image is too large. Maximum file size is 5 MB."
+        : error.message;
+
+    return res.status(400).json({
+      success: false,
+      message,
+    });
+  }
+
+  if (error.message && error.message.startsWith("Unsupported image type")) {
+    return res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+
+  return next(error);
+});
 
 app.get("/", (req, res) => {
   res.status(200).json({

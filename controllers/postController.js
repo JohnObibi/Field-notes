@@ -1,3 +1,4 @@
+const cloudinary = require("../config/cloudinary");
 const mongoose = require("mongoose");
 const Post = require("../models/postmodel");
 const Comment = require("../models/commentmodel");
@@ -11,7 +12,7 @@ const pick = (source, allowedFields) =>
   Object.fromEntries(
     allowedFields
       .filter((field) => source[field] !== undefined)
-      .map((field) => [field, source[field]])
+      .map((field) => [field, source[field]]),
   );
 
 const isAdmin = (user) => user?.role === "admin";
@@ -32,17 +33,51 @@ const sendError = (res, error) => {
   });
 };
 
+const uploadImageToCloudinary = (file) =>
+  new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      {
+        folder: "fieldnotes/posts",
+        resource_type: "image",
+        allowed_formats: ["jpg", "jpeg", "png", "webp", "gif"],
+      },
+      (error, result) => {
+        if (error) return reject(error);
+
+        resolve({
+          url: result.secure_url,
+          publicId: result.public_id,
+        });
+      },
+    );
+
+    stream.end(file.buffer);
+  });
+
+const deleteCloudinaryImage = async (publicId) => {
+  if (publicId) {
+    await cloudinary.uploader.destroy(publicId, {
+      resource_type: "image",
+    });
+  }
+};
+
 // GET /api/v1/posts?page=1&limit=10&author=<userId>
 // Public users can only see published posts.
 const getAllPosts = async (req, res) => {
   try {
     const page = Math.max(Number.parseInt(req.query.page, 10) || 1, 1);
-    const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 10, 1), 50);
+    const limit = Math.min(
+      Math.max(Number.parseInt(req.query.limit, 10) || 10, 1),
+      50,
+    );
     const filter = { published: true };
 
     if (req.query.author) {
       if (!mongoose.isValidObjectId(req.query.author)) {
-        return res.status(400).json({ success: false, message: "Invalid author ID" });
+        return res
+          .status(400)
+          .json({ success: false, message: "Invalid author ID" });
       }
       filter.author = req.query.author;
     }
@@ -73,14 +108,21 @@ const getAllPosts = async (req, res) => {
 // An unpublished post is visible only to its author or an admin.
 const getPostById = async (req, res) => {
   try {
-    const post = await Post.findById(req.params.id).populate("author", AUTHOR_FIELDS);
+    const post = await Post.findById(req.params.id).populate(
+      "author",
+      AUTHOR_FIELDS,
+    );
 
     if (!post) {
-      return res.status(404).json({ success: false, message: "Post not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Post not found" });
     }
 
     if (!post.published && !isOwner(post, req.user) && !isAdmin(req.user)) {
-      return res.status(404).json({ success: false, message: "Post not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Post not found" });
     }
 
     return res.status(200).json({ success: true, data: post });
@@ -94,6 +136,12 @@ const getPostById = async (req, res) => {
 const createPost = async (req, res) => {
   try {
     const postData = pick(req.body || {}, POST_FIELDS);
+    if (req.file) {
+      const uploaded = await uploadImageToCloudinary(req.file);
+
+      postData.image = uploaded.url;
+      postData.imagePublicId = uploaded.publicId;
+    }
     const post = await Post.create({ ...postData, author: req.user._id });
     await post.populate("author", AUTHOR_FIELDS);
 
@@ -113,7 +161,9 @@ const updatePost = async (req, res) => {
     const post = await Post.findById(req.params.id);
 
     if (!post) {
-      return res.status(404).json({ success: false, message: "Post not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Post not found" });
     }
 
     if (!isOwner(post, req.user)) {
@@ -123,8 +173,32 @@ const updatePost = async (req, res) => {
       });
     }
 
-    post.set(pick(req.body || {}, POST_FIELDS));
+    const updateData = pick(req.body || {}, POST_FIELDS);
+
+    let previousImagePublicId = "";
+
+    if (req.file) {
+      const uploaded = await uploadImageToCloudinary(req.file);
+
+      previousImagePublicId = post.imagePublicId;
+
+      updateData.image = uploaded.url;
+      updateData.imagePublicId = uploaded.publicId;
+    }
+
+    post.set(updateData);
     await post.save();
+
+    if (previousImagePublicId) {
+      try {
+        await deleteCloudinaryImage(previousImagePublicId);
+      } catch (cleanupError) {
+        console.error(
+          "Could not delete replaced Cloudinary image:",
+          cleanupError.message,
+        );
+      }
+    }
     await post.populate("author", AUTHOR_FIELDS);
 
     return res.status(200).json({
@@ -143,7 +217,9 @@ const deletePost = async (req, res) => {
     const post = await Post.findById(req.params.id);
 
     if (!post) {
-      return res.status(404).json({ success: false, message: "Post not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Post not found" });
     }
 
     if (!isOwner(post, req.user)) {
@@ -154,12 +230,28 @@ const deletePost = async (req, res) => {
     }
 
     // Remove the discussion thread when its parent post is permanently deleted.
-    await Comment.deleteMany({ post: post._id });
-    await post.deleteOne();
-    return res.status(200).json({ success: true, message: "Post deleted successfully" });
+    if (post.imagePublicId) {
+      try {
+        await deleteCloudinaryImage(post.imagePublicId);
+      } catch (cleanupError) {
+        console.error(
+          "Could not delete Cloudinary image:",
+          cleanupError.message,
+        );
+      }
+    }
+    return res
+      .status(200)
+      .json({ success: true, message: "Post deleted successfully" });
   } catch (error) {
     return sendError(res, error);
   }
 };
 
-module.exports = { getAllPosts, getPostById, createPost, updatePost, deletePost };
+module.exports = {
+  getAllPosts,
+  getPostById,
+  createPost,
+  updatePost,
+  deletePost,
+};
