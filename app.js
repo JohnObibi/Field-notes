@@ -1,11 +1,16 @@
-const express = require("express");
+const dns = require('node:dns');
+dns.setServers(['8.8.8.8', '1.1.1.1']);
+
 const dotenv = require("dotenv");
 const path = require("path");
-const cors = require("cors");
-
-const connectDB = require("./config/db");
 
 dotenv.config({ path: path.join(__dirname, "config.env") });
+const connectDB = require("./config/db");
+
+const express = require("express");
+const cors = require("cors");
+
+
 
 const userRoutes = require("./routes/users");
 const postRoutes = require("./routes/posts");
